@@ -20,6 +20,7 @@
       <li><b>Your Codeforces handle</b>: read from the Codeforces page header when you are logged in, or typed by you.</li>
       <li><b>Your submissions</b>: fetched from the public Codeforces API to leave out problems you have solved and to score your contests.</li>
       <li><b>Your mashup activity</b>: the contests you generate, their results and share codes, and your form choices.</li>
+      <li><b>Rooms &amp; duels</b>: rooms read the public submissions of every handle in the room and store room state and standings on this device.</li>
     </ul>
     <p>All of it is stored only in this browser. The only network requests go to <code>codeforces.com/api</code>. Nothing is sent to the developer or to anyone else, there are no analytics or ads, and you can delete everything from this page at any time. <a id="privacyLink" href="#" target="_blank" rel="noopener" hidden>Privacy policy</a></p>
     <div class="actions">
@@ -47,6 +48,7 @@
             <label class="check"><input id="exSolved" type="checkbox" checked> Exclude problems I have solved</label>
             <label class="check" title="Also exclude problems I have tried but not solved"><input id="exTried" type="checkbox"> Also exclude tried-but-unsolved</label>
             <label class="check" title="Avoid problems from my previous mashups"><input id="avoidRepeats" type="checkbox" checked> Avoid my previous mashups</label>
+            <label class="check" title="Avoid problems from my past rooms and duels"><input id="avoidRoomProblems" type="checkbox" checked> Avoid my past room problems</label>
             <label class="check"><input id="unique" type="checkbox" checked> At most one problem per contest</label>
           </div>
 
@@ -75,11 +77,171 @@
         </div>
       </details>
 
+      <!-- Duel / Room -->
+      <details class="card s-room" id="roomCard">
+        <summary>Create or join a room</summary>
+
+        <!-- Tab strip -->
+        <div class="room-tabs" role="tablist">
+          <button type="button" class="room-tab active" id="tab-create" role="tab" aria-selected="true" aria-controls="room-create">Create room</button>
+          <button type="button" class="room-tab" id="tab-join" role="tab" aria-selected="false" aria-controls="room-join">Join room</button>
+        </div>
+
+        <!-- CREATE pane -->
+        <div id="room-create" class="room-pane" role="tabpanel">
+          <p class="hint" style="margin:0 0 12px">Configure the contest above, then fill in handles and start time here.</p>
+
+          <label class="field">
+            <span class="lbl">Your handle</span>
+            <div class="handle-input-row">
+              <input id="roomMyHandle" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. tourist">
+              <span class="handle-status-icon" id="roomMyHandleStatus" title="Handle verification status"></span>
+            </div>
+          </label>
+
+          <div class="field">
+            <div class="field-head-row">
+              <span class="lbl">Friend handles <span class="hint">(up to 7)</span></span>
+              <button type="button" id="addFriendBtn" class="mini add-handle-btn" title="Add another friend handle">+ Add friend</button>
+            </div>
+            <div id="roomFriendsContainer" class="handles-container">
+              <!-- Dynamically populated friend rows -->
+            </div>
+          </div>
+
+          <div class="room-mode-row">
+            <label class="room-mode-label"><input type="radio" name="roomMode" value="friendly" checked> <span>Friendly</span> <span class="hint">— everyone can earn points for every problem</span></label>
+            <label class="room-mode-label"><input type="radio" name="roomMode" value="lockout"> <span>Lockout</span> <span class="hint">— first solver locks the problem; others can't earn it</span></label>
+          </div>
+
+          <div class="field">
+            <span class="lbl">Start in</span>
+            <div class="room-start-input-row">
+              <input id="roomStartMins" type="number" min="1" max="1440" value="10" style="width:80px">
+              <span class="room-start-unit">min</span>
+              <div class="room-quick-btns">
+                <button type="button" class="mini quick-start-btn" data-min="2">+2m</button>
+                <button type="button" class="mini quick-start-btn" data-min="5">+5m</button>
+                <button type="button" class="mini quick-start-btn" data-min="10">+10m</button>
+                <button type="button" class="mini quick-start-btn" data-min="15">+15m</button>
+              </div>
+            </div>
+            <p class="hint" id="roomStartTimePreview" style="margin:4px 0 0"></p>
+          </div>
+
+          <div class="actions" style="margin-top:14px">
+            <button type="button" id="createRoomBtn" class="primary" disabled>Create room</button>
+          </div>
+          <p id="roomClockWarning" class="hint" style="color:var(--bad);margin:8px 0 0" hidden></p>
+
+          <!-- Room code output -->
+          <div id="roomCodeOut" hidden>
+            <div class="field share" style="margin-top:14px">
+              <span class="lbl">Room code <span class="hint">(send this to your friends)</span></span>
+              <div class="row">
+                <input id="roomCodeField" type="text" readonly aria-label="Room code" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+                <button type="button" id="copyRoomCode">Copy code</button>
+                <button type="button" id="copyRoomInvite">Copy invite</button>
+              </div>
+            </div>
+            <p class="hint" id="roomStartNote"></p>
+          </div>
+          <p id="roomCreateStatus" class="status" role="status"></p>
+        </div>
+
+        <!-- JOIN pane -->
+        <div id="room-join" class="room-pane" hidden role="tabpanel">
+          <p class="hint" style="margin:0 0 12px">Paste the room code your friend sent you.</p>
+          <div class="field">
+            <span class="lbl">Room code</span>
+            <div class="row">
+              <input id="roomJoinCode" type="text" autocomplete="off" spellcheck="false" placeholder="CFXR-…">
+              <button type="button" id="roomJoinBtn" disabled>Load room</button>
+            </div>
+          </div>
+
+          <!-- Room preview after decode -->
+          <div id="roomJoinPreview" hidden>
+            <div class="room-preview-info" id="roomJoinInfo"></div>
+            <label class="field" style="margin-top:12px">
+              <span class="lbl">Your Codeforces handle <span class="hint">(must match your invited handle)</span></span>
+              <input id="roomJoinHandle" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. tourist">
+            </label>
+            <div class="actions" style="margin-top:14px">
+              <button type="button" id="joinRoomBtn" class="primary">Join room</button>
+              <button type="button" id="computeEndedRoomBtn" hidden>Compute final results</button>
+            </div>
+          </div>
+          <p id="roomJoinStatus" class="status" role="status"></p>
+        </div>
+      </details>
+
     </aside>
 
     <!-- Right: tag picker, then the result. Tags keep one fixed position, so they never jump
          when a contest appears; the page scrolls the result into view after Generate. -->
     <div class="main">
+
+      <!-- Active Room Card (shown whenever the user has an active room) -->
+      <section id="activeRoomCard" class="card active-room-card" hidden>
+        <div class="active-room-head">
+          <div class="active-room-title-area">
+            <span class="active-room-tag" id="activeRoomModeTag">Lockout</span>
+            <h2 style="margin:0;display:inline-block" id="activeRoomTitle">Active Room</h2>
+          </div>
+          <span class="active-room-status-chip" id="activeRoomStatusChip">Starts in 04:32</span>
+        </div>
+
+        <!-- Live / Countdown Banner -->
+        <div id="activeRoomBanner" class="active-room-banner">
+          <div id="activeRoomBannerTitle" class="active-room-banner-title">Contest starts in 04:32</div>
+          <div id="activeRoomBannerSub" class="active-room-banner-sub">Share the room code with your friends so they can join before the start.</div>
+          <button type="button" id="activeRoomGoBtn" class="primary go-cf-btn" style="display:none;margin-top:12px">Open Problem A on Codeforces →</button>
+        </div>
+
+        <!-- Standings / Leaderboard -->
+        <div class="active-room-section" id="activeRoomStandingsSection">
+          <div class="lbl" id="activeRoomStandingsTitle">Leaderboard</div>
+          <div id="activeRoomWaitingRoster" class="waiting-roster" hidden></div>
+          <table class="active-room-table" id="activeRoomStandingsTable">
+            <thead>
+              <tr><th>#</th><th>Player</th><th>Points</th><th>Solved</th><th>Penalty</th></tr>
+            </thead>
+            <tbody id="activeRoomStandingsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Problems -->
+        <div class="active-room-section">
+          <div class="lbl">Problems</div>
+          <div id="activeRoomHostNotice" class="hint" style="margin-bottom:8px;color:var(--accent)" hidden>You are the room host. Problems are previewable here; they are hidden in the UI for friends until the contest starts.</div>
+          <table class="active-room-table active-room-prob-table">
+            <thead>
+              <tr><th></th><th>Problem</th><th>Points</th><th>Status</th></tr>
+            </thead>
+            <tbody id="activeRoomProblemsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Room Code Share -->
+        <div class="field share" style="margin-top:16px">
+          <span class="lbl">Room code <span class="hint">(send this to friends to join)</span></span>
+          <div class="row">
+            <input id="activeRoomCodeInput" type="text" readonly aria-label="Room code" style="font-family:ui-monospace,Consolas,monospace;font-size:13px">
+            <button type="button" id="activeRoomCopyCode">Copy code</button>
+            <button type="button" id="activeRoomCopyInvite">Copy invite</button>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions" style="margin-top:16px;flex-wrap:wrap" id="activeRoomActions">
+          <button type="button" id="activeRoomCheckBtn">Check submissions now</button>
+          <button type="button" id="activeRoomEndBtn" class="del">End contest</button>
+          <button type="button" id="activeRoomCopyResultsBtn" hidden>Copy results</button>
+          <button type="button" id="activeRoomRematchBtn" hidden>Rematch</button>
+          <button type="button" id="activeRoomCloseBtn" class="primary" hidden>Close room</button>
+        </div>
+      </section>
 
       <details id="tagsCard" class="card" open>
         <summary>
@@ -92,6 +254,11 @@
           </span>
         </summary>
         <div id="tags" class="chips"><span class="hint">Loading problemset…</span></div>
+      </details>
+
+      <details id="pastRooms" class="card" hidden>
+        <summary>Past rooms</summary>
+        <ul id="pastRoomsList"></ul>
       </details>
 
       <section id="preview" class="card" hidden>
@@ -123,7 +290,7 @@
 
       <details id="dataCard" class="card">
         <summary>Your data</summary>
-        <p class="hint">Everything the builder saves (handle, solved list, history, contests, share codes) and your per-problem timers and notes live only in this browser.</p>
+        <p class="hint">Everything the builder saves (handle, solved list, history, contests, rooms, share codes) and your per-problem timers and notes live only in this browser.</p>
         <div class="actions">
           <button type="button" id="clearData">Delete my saved data</button>
           <button type="button" id="withdraw">Delete it and withdraw consent</button>

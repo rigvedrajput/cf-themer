@@ -1,4 +1,4 @@
-# CF Themer – Chrome Web Store kit (v1.0.0)
+# CF Themer – Chrome Web Store kit (v1.1.0)
 
 Prepared against the official Chrome Web Store program policies, the Limited Use policy, the user-data FAQ, and the "Fill out the privacy fields" and "Complete your listing information" pages (read October 29, 2026). Policies change, so re-check the dashboard wording when you submit. Everything marked **YOU** needs your action.
 
@@ -42,8 +42,9 @@ Placeholders to fill: `Rigved Rajput`, `cfthemer@gmail.com`, `https://rigvedrajp
 > • Focus mode (Alt+Shift+F): show only the problem statement.
 > • A timer and a notepad for every problem, saved on your device.
 > • Hide tags, difficulty and solved counts for spoiler-free practice.
-> • Sample-test text size.
+> • Sample-test text size and rounded corners toggle.
 > • Mashup contests: pick tags, a rating range and the number of problems. CF Themer chooses problems from the Codeforces problemset, runs a countdown, hides tags and difficulty while it runs, and scores the result from your submissions. Share a contest with friends using a short code.
+> • Rooms & Duels: invite 1–7 friends by handle in Friendly or Lockout mode, sync to Codeforces server time, track live standings in the page HUD, and keep local room statistics and rematch support.
 >
 > PRIVACY
 > No accounts, no analytics, no ads. Settings, timers, notes and mashup data stay in your browser. The mashup builder asks for your agreement before it reads your handle or submissions, and it only talks to the public Codeforces API. Full policy: https://rigvedrajput.github.io/cf-themer/privacy.html
@@ -58,21 +59,21 @@ Placeholders to fill: `Rigved Rajput`, `cfthemer@gmail.com`, `https://rigvedrajp
 ## 3. Privacy practices tab
 
 **Single purpose description:**
-> CF Themer improves the Codeforces website for practising competitive programming. It restyles Codeforces pages with dark themes and adds practice tools on those pages: focus mode, a per-problem timer and notes, spoiler hiding, and a mashup-contest builder that runs timed virtual contests from Codeforces problems.
+> CF Themer improves the Codeforces website for practising competitive programming. It restyles Codeforces pages with dark themes and adds practice tools on those pages: focus mode, a per-problem timer and notes, spoiler hiding, solo mashup contests, and friend rooms/duels scored locally from public Codeforces submissions.
 
 **Permission justifications**
 
 | Permission | Justification |
 |---|---|
-| `storage` | Saves the user's theme and option choices (`chrome.storage.sync`), and per-problem timers, notes and mashup data (`chrome.storage.local`) on the user's own device. |
-| Host permission `https://codeforces.com/api/*` | Lets the mashup builder page download the public Codeforces problem list and, after the user agrees, read the user's own submission list from the official Codeforces API to leave out solved problems and score contests. No other site is contacted. |
+| `storage` | Saves the user's theme and option choices (`chrome.storage.sync`), and per-problem timers, notes, mashup data, and local room/duel standings (`chrome.storage.local`) on the user's own device. |
+| Host permission `https://codeforces.com/api/*` | Lets the mashup builder page and Codeforces HUD download the public Codeforces problem list, sync server clock headers, and, after the user agrees, read public handle info and submissions from the official Codeforces API for the user and invited room participants to exclude solved problems and score contests. No other site is contacted. |
 | Content scripts on `https://codeforces.com/*` and `https://*.codeforces.com/*` (shown to users as site access) | Needed to apply the themes and to show the focus mode, timer and contest panel on Codeforces pages. The extension does nothing on other sites. |
 
 **Remote code:** No, I am not using remote code.
 
 **Data usage: types of data to disclose** (my recommendation; read each definition in the dashboard and answer for yourself, since you are the one certifying):
-- Personally identifiable information: the Codeforces handle (a username).
-- Website content: the handle read from the page header, and the submission list read from the Codeforces API.
+- Personally identifiable information: Codeforces handles (the user's handle and invited room participant handles, kept locally).
+- Website content: the handle read from the page header, and public submission lists (`user.status`) read from the Codeforces API for the user and any room participants.
 - Leave unchecked: health, financial and payment, authentication, personal communications, location, web history, user activity, unless the dashboard's definition makes you think otherwise. When unsure, disclose more rather than less: the policy treats a mismatch between disclosures, policy and behaviour as the violation.
 
 **Certifications (all three apply):**
@@ -86,7 +87,7 @@ Placeholders to fill: `Rigved Rajput`, `cfthemer@gmail.com`, `https://rigvedrajp
 
 ## 4. Test instructions for reviewers (paste into the dashboard)
 
-> No account or login is needed. 1) Open https://codeforces.com and use the toolbar popup to switch themes; open any problem page and press Alt+Shift+F for focus mode. 2) To test the mashup builder, click "Create a mashup contest…" in the popup, press "I agree and continue", untick "Exclude problems I have solved" (that option needs a Codeforces handle; any public handle such as "tourist" also works), pick a few tags and press "Generate contest", then "Start contest". A countdown panel appears at the bottom of Codeforces pages. 3) "Delete my saved data" at the bottom of the builder page removes everything stored. The extension contacts only https://codeforces.com/api/.
+> No account or login is needed. 1) Open https://codeforces.com and use the toolbar popup to switch themes; open any problem page and press Alt+Shift+F for focus mode. 2) To test solo mashups, click "Create a mashup contest…" in the popup, press "I agree and continue", untick "Exclude problems I have solved" (or enter a public handle such as "tourist"), pick tags and press "Generate contest", then "Start contest". A countdown panel appears at the bottom of Codeforces pages. 3) To test Rooms/Duels, expand "Create or join a room", enter two public Codeforces handles (e.g. "tourist" and "Benq"), pick Friendly or Lockout mode, set Start in = 1 min, and click "Create room" (accept the "Replace it?" confirmation if a solo contest is still running) to view the live room card and shareable `CFXR-...` code; paste that code in "Join room" with "Benq" to preview/join (accept the "Replace it?" confirmation). 4) "Delete my saved data" at the bottom of the builder page removes everything stored (including rooms). The extension contacts only https://codeforces.com/api/.
 
 ---
 

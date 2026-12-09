@@ -29,10 +29,12 @@ h2 { margin: 0 0 14px; font-size: 13px; text-transform: uppercase; letter-spacin
 .side-body { flex: none; }
 
 .main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.main #activeRoomCard { order: 0; }
 .main #tagsCard { order: 1; }
-.main #preview { order: 2; }
-.main #past { order: 3; }
-.main #dataCard { order: 4; }
+.main #pastRooms { order: 2; }
+.main #preview { order: 3; }
+.main #past { order: 4; }
+.main #dataCard { order: 5; }
 
 .gen { flex: none; background: var(--panel); border: 1px solid var(--border); padding: 16px 20px; }
 .gen #pool { margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--fg); }
@@ -141,7 +143,181 @@ li .mini.del:hover { border-color: var(--bad) !important; color: var(--bad) !imp
   .main { order: 2; }
   .gen { order: 3; position: sticky; bottom: 0; z-index: 5; }
   .s-join { order: 4; }
+  .s-room { order: 5; }
 }
 @media (max-width: 560px) {
   th:nth-child(4), td.tags { display: none; }
 }
+
+/* ─── Room / Duel ─────────────────────────────────────────────────────────── */
+.s-room { flex: none; padding: 14px 16px; }
+details.card.s-room > summary { font-size: 13px; font-weight: 600; }
+details.card.s-room[open] > summary { margin-bottom: 14px; }
+
+.room-tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.room-tab {
+  padding: 7px 14px; font-size: 13px; font-weight: 500;
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); cursor: pointer; margin-bottom: -1px;
+}
+.room-tab:hover { color: var(--fg); }
+.room-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.room-pane { display: block; }
+.room-pane[hidden] { display: none !important; }
+
+.field-head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.add-handle-btn { padding: 3px 8px; font-size: 11.5px; }
+.handles-container { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.handle-input-row { display: flex; align-items: center; gap: 8px; position: relative; }
+.handle-input-row input { flex: 1; min-width: 0; }
+.handle-status-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; font-size: 13px; font-weight: 700; flex: none;
+}
+.handle-status-icon.valid { color: var(--ok); }
+.handle-status-icon.invalid { color: var(--bad); }
+.handle-status-icon.unknown { color: var(--muted); }
+.handle-status-icon.checking { color: var(--muted); animation: spin 1s linear infinite; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+.remove-handle-btn { padding: 4px 8px; font-size: 12px; color: var(--muted); }
+.remove-handle-btn:hover { color: var(--bad); border-color: var(--bad); }
+
+.room-mode-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.room-mode-label { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; cursor: pointer; font-size: 13px; }
+.room-mode-label input { margin: 0; }
+
+.room-start-input-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.room-start-unit { color: var(--muted); font-size: 13px; }
+.room-quick-btns { display: flex; gap: 6px; }
+.quick-start-btn { padding: 3px 8px; font-size: 11.5px; }
+
+.room-preview-info {
+  background: var(--panel2); border: 1px solid var(--border); padding: 12px 14px;
+  font-size: 13px; line-height: 1.6;
+}
+.room-preview-info .rp-row { display: flex; gap: 8px; align-items: baseline; }
+.room-preview-info .rp-label { color: var(--muted); min-width: 80px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.room-preview-info .rp-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.room-preview-info .rp-badge { padding: 2px 8px; font-size: 12px; background: var(--panel); border: 1px solid var(--border); }
+.room-preview-info .rp-badge.me { border-color: var(--accent); color: var(--accent); }
+.room-preview-info .rp-badge.lockout { border-color: var(--bad); color: var(--bad); }
+.room-preview-info .rp-badge.friendly { border-color: var(--ok); color: var(--ok); }
+.room-preview-info .rp-countdown { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* ─── Active Room Card ───────────────────────────────────────────────────── */
+.active-room-card {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--panel);
+  box-shadow: 0 4px 20px color-mix(in srgb, #000 25%, transparent);
+}
+.active-room-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 16px;
+}
+.active-room-title-area {
+  display: flex; align-items: center; gap: 10px;
+}
+.active-room-tag {
+  font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.active-room-status-chip {
+  font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 14px;
+  background: var(--panel2); color: var(--fg); border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.active-room-status-chip.live {
+  background: color-mix(in srgb, var(--ok) 18%, var(--panel2));
+  color: var(--ok); border-color: var(--ok);
+}
+.active-room-banner {
+  background: var(--panel2); border: 1px solid var(--border);
+  padding: 16px 20px; border-radius: 6px; margin-bottom: 18px;
+  transition: all 0.2s ease;
+}
+.active-room-banner.live {
+  background: color-mix(in srgb, var(--ok) 10%, var(--panel2));
+  border-color: color-mix(in srgb, var(--ok) 60%, var(--border));
+}
+.active-room-banner-title {
+  font-size: 16px; font-weight: 700; color: var(--fg); margin-bottom: 4px;
+}
+.active-room-banner.live .active-room-banner-title {
+  color: var(--ok);
+}
+.active-room-banner-sub {
+  font-size: 13px; color: var(--muted); line-height: 1.45;
+}
+.go-cf-btn {
+  font-size: 14px; font-weight: 600; padding: 10px 20px;
+  background: var(--ok) !important; color: #000 !important; border-color: var(--ok) !important;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+.go-cf-btn:hover {
+  filter: brightness(1.1);
+}
+.active-room-section { margin-top: 18px; }
+
+.waiting-roster { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.waiting-player-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 14px; background: var(--panel2);
+  border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--fg);
+}
+.waiting-player-chip.me { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel2)); }
+.blind-name { color: var(--muted); font-style: italic; }
+
+.active-room-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.active-room-table th, .active-room-table td {
+  padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.active-room-table tr.me {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.active-room-table .rp-rank { width: 36px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.active-room-table .rp-player { font-weight: 600; color: var(--fg); }
+.active-room-table tr.me .rp-player { color: var(--accent); }
+.active-room-table .rp-pts { font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.active-room-table .rp-solved { color: var(--muted); font-variant-numeric: tabular-nums; }
+.active-room-table .rp-pen { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.active-room-prob-table .rp-let { width: 28px; font-weight: 700; color: var(--accent); }
+.active-room-prob-table .rp-name a { color: var(--fg); text-decoration: none; font-weight: 500; }
+.active-room-prob-table .rp-name a:hover { color: var(--accent); text-decoration: underline; }
+.active-room-prob-table .rp-val { font-variant-numeric: tabular-nums; color: var(--muted); }
+.active-room-prob-table .rp-status { font-size: 12.5px; font-weight: 600; }
+.active-room-prob-table .rp-status.ok { color: var(--ok); }
+.active-room-prob-table .rp-status.locked { color: var(--bad); }
+.active-room-prob-table .rp-status.prov { color: var(--accent); }
+.past-room-stats-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+#pastRoomsList li {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.past-room-main-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; width: 100%;
+}
+#pastRoomsList .past-info { flex: 1; min-width: 240px; font-size: 13px; }
+#pastRoomsList .past-btns { display: flex; gap: 8px; align-items: center; }
+
+.past-room-stats-drawer {
+  width: 100%; padding: 12px 14px; margin-top: 4px;
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 4px;
+}
+.past-room-stats-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+}
+.past-room-stats-table {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+}
+.past-room-stats-table th, .past-room-stats-table td {
+  padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border);
+}
+.past-room-stats-table th { color: var(--muted); font-size: 11px; }

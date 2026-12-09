@@ -106,7 +106,7 @@
     seen.set(el, gen);
     const tag = el.localName;
     if (SKIP_ALL.has(tag)) return;
-    if (el.closest('#cfx-widget,#cfx-pt,#cfx-mc,#cfx-focus-exit,[id*="vote-"],.vote-item,.alert,[class*="alert-"]')) return;
+    if (el.closest('#cfx-widget,#cfx-pt,.cfx-hud,#cfx-mc,#cfx-room,#cfx-focus-exit,[id*="vote-"],.vote-item,.alert,[class*="alert-"],[class*="header-bell"],.header-bell,.side-bell')) return;
 
     if (el instanceof SVGElement) {
       if (tag !== 'rect') return;
@@ -344,7 +344,7 @@
   };
   const ptElapsed = () => PT.data.ms + (PT.since ? Date.now() - PT.since : 0);
   function ptStop() { if (PT.since) { PT.data.ms += Date.now() - PT.since; PT.since = null; } }
-  function ptStart() { if (!PT.since && PT.data && !PT.data.paused && !document.hidden) PT.since = Date.now(); }
+  function ptStart() { if (!PT.since && PT.data && !PT.data.paused) PT.since = Date.now(); }
   function ptSave() {
     if (!PT.data || !alive()) return;
     if (PT.since) { PT.data.ms = ptElapsed(); PT.since = Date.now(); }
@@ -417,8 +417,7 @@
 
     PT.n = 0;
     PT.tick = setInterval(() => {
-      if (document.hidden) return;
-      ptPaint();
+      if (!document.hidden) ptPaint();
       if (++PT.n % 15 === 0) ptSave();
     }, 1000);
   }
@@ -426,6 +425,14 @@
   function ptUnmount() {
     if (!PT.el) return;
     ptStop(); ptSave();
+    clearInterval(PT.tick); clearTimeout(PT.noteTimer);
+    PT.el.remove();
+    PT.el = null; PT.refs = null; PT.since = null; PT.data = null; PT.token++;
+  }
+
+  function ptDiscard() {
+    if (!PT.el) return;
+    ptStop();
     clearInterval(PT.tick); clearTimeout(PT.noteTimer);
     PT.el.remove();
     PT.el = null; PT.refs = null; PT.since = null; PT.data = null; PT.token++;
@@ -439,7 +446,8 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!PT.data) return;
-    if (document.hidden && s.timerBehaviour) { ptStop(); ptSave(); } else { ptStart(); ptPaint(); }
+    if (!document.hidden) ptPaint();
+    ptSave();
   });
   window.addEventListener('pagehide', () => { if (PT.data) { ptStop(); ptSave(); } });
 
@@ -455,6 +463,7 @@
 
     flag('data-cfx', !!(t && t.vars));
     flag('data-cfx-lockin', s.theme === 'lockin');
+    flag('data-cfx-round', s.roundCorners);
     flag('data-cfx-code', !!s.codeSize);
     flag('data-cfx-hide-tags', s.hideTags);
     flag('data-cfx-hide-rating', s.hideRating);
@@ -552,10 +561,15 @@
     }).catch(() => {});
 
     chrome.storage.onChanged.addListener((changes, area) => {
+      if (!alive()) return;
       if (area === 'sync' && changes.settings) {
         s = cfxNormalize(changes.settings.newValue);
         persist();
         render();
+      }
+      if (area === 'local' && PT_KEY && PT.el) {
+        const ch = changes['cfx-p:' + PT_KEY];
+        if (ch && ch.newValue === undefined) { ptDiscard(); syncProblemTools(); }
       }
     });
   }
