@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CF Themer – Themes & Custom Contests for Codeforces",
   "short_name": "CF Themer",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Customize Codeforces with sleek dark themes, focus mode, problem timers, and custom mashup contests!",
   "minimum_chrome_version": "111",
   "permissions": [

@@ -5,7 +5,7 @@ function save() { chrome.storage.sync.set({ settings: s }); }
 
 function renderThemes() {
   const grid = $('themes');
-  grid.innerHTML = '';
+  grid.textContent = '';
   const entries = CFX_ORDER.map(id => ({ id, ...CFX_THEMES[id] }));
   const isOdd = entries.length % 2 !== 0;
 
@@ -21,8 +21,16 @@ function renderThemes() {
       b.style.gridColumn = '1 / -1';
     }
 
-    b.innerHTML = `<span class="dots">${[v.bg, v.accent, v.kwd, v.str]
-      .map(c => `<i style="background:${c}"></i>`).join('')}</span><span>${t.name}</span>`;
+    const dots = document.createElement('span');
+    dots.className = 'dots';
+    for (const c of [v.bg, v.accent, v.kwd, v.str]) {
+      const dot = document.createElement('i');
+      dot.style.background = c;
+      dots.appendChild(dot);
+    }
+    const label = document.createElement('span');
+    label.textContent = t.name;
+    b.append(dots, label);
     b.addEventListener('click', () => { s.theme = id; save(); renderThemes(); });
     grid.appendChild(b);
   });

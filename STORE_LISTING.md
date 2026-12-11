@@ -1,4 +1,4 @@
-# CF Themer – Chrome Web Store kit (v1.1.0)
+# CF Themer – Chrome Web Store kit (v1.1.1)
 
 Prepared against the official Chrome Web Store program policies, the Limited Use policy, the user-data FAQ, and the "Fill out the privacy fields" and "Complete your listing information" pages (read October 29, 2026). Policies change, so re-check the dashboard wording when you submit. Everything marked **YOU** needs your action.
 

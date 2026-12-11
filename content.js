@@ -78,6 +78,7 @@
   let gen = 0;
   let seen = new WeakMap();
   const inlineColor = new WeakMap();
+  const selfStyled = new WeakMap();
   let pal = null;
   let lastKey = '';
   let fullTimer = null;
@@ -113,7 +114,7 @@
       const cs = getComputedStyle(el);
       const rec = { el };
       const f = parseColor(cs.fill);
-      if (f && f[3] > 0.5 && lum(f) > 0.45 && chroma(f) < 40) {
+      if (f && f[3] > 0.5 && lum(f) > 0.78 && chroma(f) < 40) {
         let big = false;
         try { big = el.width.baseVal.value * el.height.baseVal.value > 2500; } catch (e) {}
         rec.empty = big ? 'bg' : '';
@@ -162,6 +163,20 @@
     if (dirty) out.push(rec);
   }
 
+  function unfix(el, recordStyle) {
+    for (const a of ATTRS) if (el.hasAttribute(a)) el.removeAttribute(a);
+    if (el.style) {
+      let styled = false;
+      if (el.style.getPropertyValue('--cfx-fixed')) { el.style.removeProperty('--cfx-fixed'); styled = true; }
+      if (inlineColor.has(el)) {
+        el.style.setProperty('color', inlineColor.get(el), 'important');
+        inlineColor.delete(el);
+        styled = true;
+      }
+      if (styled && recordStyle) selfStyled.set(el, el.getAttribute('style'));
+    }
+  }
+
   function apply(out) {
     for (const r of out) {
       const el = r.el;
@@ -174,6 +189,7 @@
           inlineColor.set(el, el.style.getPropertyValue('color'));
           el.style.setProperty('color', r.fix, 'important');
         }
+        selfStyled.set(el, el.getAttribute('style'));
       }
       if (r.empty !== undefined) el.setAttribute('data-cfx-empty', r.empty);
       if (r.stk) el.setAttribute('data-cfx-stk', '');
@@ -182,13 +198,7 @@
 
   function clearFixes() {
     gen++;
-    document.querySelectorAll(ATTR_SEL).forEach(el => {
-      for (const a of ATTRS) el.removeAttribute(a);
-      if (el.style) {
-        el.style.removeProperty('--cfx-fixed');
-        if (inlineColor.has(el)) { el.style.setProperty('color', inlineColor.get(el), 'important'); inlineColor.delete(el); }
-      }
-    });
+    document.querySelectorAll(ATTR_SEL).forEach(el => unfix(el, false));
   }
 
   function processList(list, myGen, onDone) {
@@ -217,20 +227,37 @@
   function onMutations(records) {
     if (!pal) return;
     const todo = new Set();
+    const attrTodo = new Set();
     for (const r of records) {
+      if (r.type === 'attributes') {
+        const t = r.target;
+        if (!t || t.nodeType !== 1 || !t.isConnected) continue;
+        if (r.attributeName === 'style' && selfStyled.has(t) && selfStyled.get(t) === t.getAttribute('style')) continue;
+        attrTodo.add(t);
+        continue;
+      }
       for (const n of r.addedNodes) {
         if (n.nodeType === 1) todo.add(n);
         else if (n.nodeType === 3 && r.target.nodeType === 1) { seen.delete(r.target); todo.add(r.target); }
       }
     }
-    if (!todo.size) return;
-    const list = [];
+    if (!todo.size && !attrTodo.size) return;
+    const listSet = new Set();
     for (const n of todo) {
       if (!n.isConnected) continue;
-      list.push(n);
-      if (n.firstElementChild) n.querySelectorAll('*').forEach(c => list.push(c));
+      listSet.add(n);
+      if (n.firstElementChild) n.querySelectorAll('*').forEach(c => listSet.add(c));
     }
-    if (list.length) processList(list, gen);
+    for (const n of attrTodo) {
+      if (!n.isConnected) continue;
+      unfix(n, true);
+      seen.delete(n);
+      listSet.add(n);
+      if (n instanceof SVGElement && n.localName !== 'rect') {
+        n.querySelectorAll('rect').forEach(rc => { unfix(rc, true); seen.delete(rc); listSet.add(rc); });
+      }
+    }
+    if (listSet.size) processList([...listSet], gen);
   }
 
   // Tag "Find user" sidebox for proper layout alignment
@@ -583,7 +610,7 @@
     scheduleFull(0);
     if (document.body && !observer) {
       observer = new MutationObserver(onMutations);
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'fill', 'stroke', 'class'] });
       new MutationObserver(keepFocusOverlays).observe(document.body, { childList: true, subtree: true });
     }
   };

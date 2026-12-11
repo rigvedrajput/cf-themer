@@ -179,8 +179,8 @@ def main():
 
     # 5. assemble the unpacked Firefox extension
     if OUT_DIR.exists():
-        shutil.rmtree(OUT_DIR)
-    OUT_DIR.mkdir()
+        shutil.rmtree(OUT_DIR, ignore_errors=True)
+    OUT_DIR.mkdir(exist_ok=True)
     files = [r for r in RUNTIME if r != "manifest.json"]
     files += sorted(str(p.relative_to(ROOT)).replace("\\", "/") for p in (ROOT / ICON_DIR).glob("*.png"))
     for rel in files:
